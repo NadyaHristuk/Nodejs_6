@@ -1,0 +1,94 @@
+name: Dependency validation
+on:
+  pull_request:
+  push:
+    branches: [master, 'ci/**']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Validate changed npm projects
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, subprocess, json, tempfile
+          root = pathlib.Path.cwd()
+          base = os.environ.get("BASE", "")
+          if not base or set(base) == {"0"}:
+              base = "HEAD^"
+          changed = subprocess.check_output(["git", "diff", "--name-only", "-z", base, "HEAD"]).decode().split("\0")
+          projects = set()
+          for name in changed:
+              if not name:
+                  continue
+              for folder in (root / name).parents:
+                  if not folder.is_relative_to(root):
+                      break
+                  if (folder / "package.json").is_file() and (folder / "package-lock.json").is_file():
+                      projects.add(folder)
+                      break
+          if any(n.startswith(".github/workflows/") for n in changed):
+              for name in ("lesson_3/02-node-connecting-database", "lesson_4/03-node-put-delete-db-refactoring"):
+                  projects.add(root / name)
+          for folder in sorted(projects):
+              print("Validating", folder.relative_to(root), flush=True)
+              def run(args, check=True):
+                  return subprocess.run(args, cwd=folder, check=check)
+              run(["npm", "ci", "--ignore-scripts"])
+              def audit_at(directory):
+                  result = subprocess.run(["npm", "audit", "--json"], cwd=directory, capture_output=True, text=True)
+                  if result.returncode not in (0, 1):
+                      raise RuntimeError(result.stderr)
+                  report = json.loads(result.stdout)
+                  if "error" in report or "vulnerabilities" not in report:
+                      raise RuntimeError(str(report))
+                  print(json.dumps(report, indent=2), flush=True)
+                  findings = set()
+                  for package, entry in report["vulnerabilities"].items():
+                      for via in entry["via"]:
+                          if isinstance(via, dict):
+                              findings.add((package, str(via["source"]), via["severity"]))
+                          else:
+                              findings.add((package, via, entry["severity"]))
+                  return findings
+              with tempfile.TemporaryDirectory() as tmp:
+                  for filename in ("package.json", "package-lock.json"):
+                      relative = (folder / filename).relative_to(root).as_posix()
+                      old = subprocess.run(["git", "show", base + ":" + relative], capture_output=True)
+                      if old.returncode != 0:
+                          break
+                      (pathlib.Path(tmp) / filename).write_bytes(old.stdout)
+                  else:
+                      baseline = audit_at(tmp)
+                      current = audit_at(folder)
+                      new = current - baseline
+                      print("Resolved findings:", sorted(baseline - current), flush=True)
+                      if new:
+                          raise RuntimeError("New or changed audit findings: " + str(sorted(new)))
+                      print("No new audit findings", flush=True)
+                      baseline = None
+                  if not (pathlib.Path(tmp) / "package-lock.json").exists():
+                      if audit_at(folder):
+                          raise RuntimeError("New project has audit findings")
+              for path in folder.rglob("*.js"):
+                  if "node_modules" not in path.relative_to(folder).parts:
+                      run(["node", "--check", str(path)])
+              scripts = json.loads((folder / "package.json").read_text()).get("scripts", {})
+              if "test" in scripts and "no test specified" not in scripts["test"]:
+                  run(["npm", "test"])
+              if "build" in scripts:
+                  run(["npm", "run", "build"])
+          print("Validated projects:", len(projects), flush=True)
+          PY
