@@ -6,13 +6,13 @@
 
 ### About the repository
 
-This repository contains teaching materials and hands-on examples I prepared while teaching the practical part of a Node.js course. It was designed to help students connect backend development concepts with working code, moving from Node.js fundamentals to web APIs and database integration.
+This repository contains teaching materials and hands-on examples I prepared while teaching the practical component of an online Node.js course at GoIT in 2019. I uploaded the completed lesson materials to GitHub as they were prepared so students could access them during the course. It was designed to help students connect backend development concepts with working code, moving from Node.js fundamentals to web APIs and database integration.
 
 Rather than a single application, the repository is a collection of lesson notes, demonstrations, practical examples and reference materials.
 
 ### My role
 
-**Node.js practical course instructor**
+**Node.js practical course instructor — GoIT, 2019**
 
 - Prepared and organised materials for practical lessons.
 - Selected, adapted and modified code examples from online resources to fit the students' learning needs and the topics being taught.
@@ -44,13 +44,13 @@ These are historical teaching materials, not a production-ready application. Dep
 
 ### Про репозиторій
 
-Цей репозиторій містить навчальні матеріали та практичні приклади, які я підготувала під час викладання практичної частини курсу з Node.js. Метою було допомогти студентам поєднати теоретичні знання з практикою серверної розробки — від основ Node.js до створення веб-API та інтеграції з базами даних.
+Цей репозиторій містить навчальні матеріали та практичні приклади, які я підготувала під час викладання практичної частини онлайн-курсу з Node.js у GoIT у 2019 році. Готові матеріали занять я одразу публікувала на GitHub, щоб студенти мали доступ до них під час курсу. Метою було допомогти студентам поєднати теоретичні знання з практикою серверної розробки — від основ Node.js до створення веб-API та інтеграції з базами даних.
 
 Це не окремий застосунок, а добірка матеріалів до занять, демонстраційних прикладів, практичних завдань і довідкових матеріалів.
 
 ### Моя роль
 
-**Викладачка практичної частини курсу з Node.js**
+**Викладачка практичної частини курсу з Node.js — GoIT, 2019**
 
 - Готувала й систематизувала матеріали для практичних занять.
 - Добирала, адаптувала та доопрацьовувала приклади коду з онлайн-джерел відповідно до тем занять і навчальних потреб студентів.
