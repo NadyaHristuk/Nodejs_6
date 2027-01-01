@@ -71,6 +71,14 @@ jobs:
                           break
                       (pathlib.Path(tmp) / filename).write_bytes(old.stdout)
                   else:
+                      # A legacy empty lockfile has no reproducible audit baseline.
+                      # Resolve the committed manifest in an isolated temporary directory;
+                      # keep the same no-new-findings policy and fail if resolution fails.
+                      baseline_lock = pathlib.Path(tmp) / "package-lock.json"
+                      if baseline_lock.stat().st_size == 0:
+                          print("Empty baseline lockfile; resolving baseline manifest (not a historical snapshot)", flush=True)
+                          baseline_lock.unlink()
+                          subprocess.run(["npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=tmp, check=True)
                       baseline = audit_at(tmp)
                       current = audit_at(folder)
                       new = current - baseline
