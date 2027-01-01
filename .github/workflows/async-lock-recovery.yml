@@ -1,0 +1,38 @@
+name: Async lock recovery (temporary)
+on:
+  push:
+    branches: [ci/async-lock-recovery]
+permissions:
+  contents: read
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Generate and verify fresh lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cp "lesson_1/03_Async code/package.json" "$work/package.json"
+          cd "$work"
+          npm pkg set 'dependencies.async=^2.6.4'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+          node -e 'const p=require("./package-lock.json"); if(p.lockfileVersion!==3 || p.packages["node_modules/async"].version!=="2.6.4") throw Error("Unexpected async lock"); console.log("LOCK_OK")'
+          python3 - <<'PY'
+          import base64, hashlib, pathlib, textwrap
+          raw = pathlib.Path("package-lock.json").read_bytes()
+          print("LOCK_SHA256:" + hashlib.sha256(raw).hexdigest())
+          for s in textwrap.wrap(base64.b64encode(raw).decode(), 120):
+              print("LOCK64:" + s)
+          print("LOCK_END")
+          PY
+          npm audit --json > audit.json || test "$?" -eq 1
+          node -e 'const a=require("./audit.json"); if(a.error || !a.metadata) throw Error("Audit failed"); console.log("AUDIT_COUNTS", JSON.stringify(a.metadata.vulnerabilities))'
